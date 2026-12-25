@@ -1,0 +1,26 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+credentials
+
+# Node
+node_modules/
+
+# Local tooling / OS
+.claude/
+.DS_Store
+Thumbs.db
+.vscode/

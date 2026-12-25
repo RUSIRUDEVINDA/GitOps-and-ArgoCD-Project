@@ -1,0 +1,49 @@
+version: 2.1
+
+jobs:
+  build_and_push:
+    docker:
+      - image: cimg/node:20.3.1
+    steps:
+      - checkout
+      - setup_remote_docker
+      - run:
+          name: Lets build and push image
+          command: |
+            version="build-$CIRCLE_BUILD_NUM"
+            echo $version
+            docker build -t $DOCKER_USERNAME/todo-app:$version .
+            echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
+            docker push $DOCKER_USERNAME/todo-app:$version
+
+  Update_manifest:
+    docker:
+      - image: cimg/base:2023.06
+    steps:
+      - checkout
+      - setup_remote_docker
+      - run:
+          name: Updating Manifest file 
+          command: |
+            TAG=$CIRCLE_BUILD_NUM
+            ((TAG--))
+            git clone https://github.com/RUSIRUDEVINDA/GitOps-and-ArgoCD-Project.git
+            git config --global user.email "circleci@users.noreply.github.com"
+            git config --global user.name "RUSIRUDEVINDA"
+            cd GitOps-and-ArgoCD-Project
+            echo $TAG
+            sed -i "s#todo-app:build-.*#todo-app:build-$TAG#g" kube_manifest/manifest/deployment.yaml
+            cat kube_manifest/manifest/deployment.yaml
+            git add .
+            git commit -m "new build with imgTag build-$TAG"
+            git push -q https://$GITHUB_PERSONAL_TOKEN@github.com/RUSIRUDEVINDA/GitOps-and-ArgoCD-Project.git main
+workflows:
+  GitOpsflow:
+    jobs:
+      - build_and_push
+      - Update_manifest:
+          requires:
+            - build_and_push
+      
+
+
