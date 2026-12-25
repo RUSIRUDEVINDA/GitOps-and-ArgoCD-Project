@@ -12,7 +12,8 @@ jobs:
           command: |
             test -n "$DOCKER_USERNAME" || { echo "ERROR - DOCKER_USERNAME is not set in CircleCI project env vars"; exit 1; }
             test -n "$DOCKER_PASSWORD" || { echo "ERROR - DOCKER_PASSWORD is not set in CircleCI project env vars"; exit 1; }
-            version="build-$CIRCLE_BUILD_NUM"
+            # tag = short commit SHA, identical in both jobs (no job-number guessing)
+            version="build-$(echo $CIRCLE_SHA1 | cut -c1-7)"
             echo $version
             # repo root is the checkout dir; the Dockerfile lives in AppCode/
             docker build -t $DOCKER_USERNAME/todo-app:$version AppCode
@@ -29,8 +30,8 @@ jobs:
           name: Updating Manifest file 
           command: |
             test -n "$GITHUB_PERSONAL_TOKEN" || { echo "ERROR - GITHUB_PERSONAL_TOKEN is not set in CircleCI project env vars"; exit 1; }
-            TAG=$CIRCLE_BUILD_NUM
-            ((TAG--))
+            # must match the tag pushed by build_and_push
+            TAG=$(echo $CIRCLE_SHA1 | cut -c1-7)
             git clone https://github.com/RUSIRUDEVINDA/GitOps-and-ArgoCD-Project.git
             git config --global user.email "circleci@users.noreply.github.com"
             git config --global user.name "RUSIRUDEVINDA"
