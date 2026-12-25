@@ -10,8 +10,8 @@ jobs:
       - run:
           name: Lets build and push image
           command: |
-            : "${DOCKER_USERNAME:?Set DOCKER_USERNAME in CircleCI Project Settings > Environment Variables}"
-            : "${DOCKER_PASSWORD:?Set DOCKER_PASSWORD in CircleCI Project Settings > Environment Variables}"
+            test -n "$DOCKER_USERNAME" || { echo "ERROR - DOCKER_USERNAME is not set in CircleCI project env vars"; exit 1; }
+            test -n "$DOCKER_PASSWORD" || { echo "ERROR - DOCKER_PASSWORD is not set in CircleCI project env vars"; exit 1; }
             version="build-$CIRCLE_BUILD_NUM"
             echo $version
             # repo root is the checkout dir; the Dockerfile lives in AppCode/
@@ -28,7 +28,7 @@ jobs:
       - run:
           name: Updating Manifest file 
           command: |
-            : "${GITHUB_PERSONAL_TOKEN:?Set GITHUB_PERSONAL_TOKEN in CircleCI Project Settings > Environment Variables}"
+            test -n "$GITHUB_PERSONAL_TOKEN" || { echo "ERROR - GITHUB_PERSONAL_TOKEN is not set in CircleCI project env vars"; exit 1; }
             TAG=$CIRCLE_BUILD_NUM
             ((TAG--))
             git clone https://github.com/RUSIRUDEVINDA/GitOps-and-ArgoCD-Project.git
