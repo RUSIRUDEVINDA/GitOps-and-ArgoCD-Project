@@ -12,7 +12,8 @@ jobs:
           command: |
             version="build-$CIRCLE_BUILD_NUM"
             echo $version
-            docker build -t $DOCKER_USERNAME/todo-app:$version .
+            # repo root is the checkout dir; the Dockerfile lives in AppCode/
+            docker build -t $DOCKER_USERNAME/todo-app:$version AppCode
             echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
             docker push $DOCKER_USERNAME/todo-app:$version
 
@@ -35,7 +36,8 @@ jobs:
             sed -i "s#todo-app:build-.*#todo-app:build-$TAG#g" kube_manifest/manifest/deployment.yaml
             cat kube_manifest/manifest/deployment.yaml
             git add .
-            git commit -m "new build with imgTag build-$TAG"
+            # [skip ci] stops this bot commit from triggering another pipeline (infinite loop)
+            git commit -m "new build with imgTag build-$TAG [skip ci]"
             git push -q https://$GITHUB_PERSONAL_TOKEN@github.com/RUSIRUDEVINDA/GitOps-and-ArgoCD-Project.git main
 workflows:
   GitOpsflow:
