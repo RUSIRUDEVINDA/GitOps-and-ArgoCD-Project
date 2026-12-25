@@ -1,0 +1,23 @@
+# ArgoCD Application: tells ArgoCD which Git folder to deploy and where.
+# Apply once with:  kubectl apply -f kube_manifest/argocd-app.yaml
+# After that ArgoCD keeps the cluster in sync with Git on its own.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: todo-app
+  namespace: argocd # Application objects must live in ArgoCD's own namespace
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/RUSIRUDEVINDA/GitOps-and-ArgoCD-Project.git
+    targetRevision: HEAD # follow the repo's default branch (main)
+    path: kube_manifest/manifest # only this folder is deployed
+  destination:
+    server: https://kubernetes.default.svc # the cluster ArgoCD itself runs in
+    namespace: myapp # where the app's pods and service are created
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true # create "myapp" if missing
+    automated:
+      selfHeal: true # revert manual changes made directly in the cluster
+      prune: true # delete cluster resources that were removed from Git
