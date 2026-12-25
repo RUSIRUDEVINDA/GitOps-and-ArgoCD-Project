@@ -14,6 +14,6 @@ spec:
     spec:
       containers:
       - name: myapp
-        image: rusiru49devinda/todo-app:build-16
+        image: rusiru49devinda/todo-app:build-fb0d6bc
         ports:
         - containerPort: 80
