@@ -12,7 +12,7 @@ module "VPC" {
 
 # create NAT GATEWAY
 module "Nat-GW" {
-  source      = "../modules/Nat-GW"
+  source      = "../modules/nat-gw"
   IGW_ID      = module.VPC.IGW_ID
   VPC_ID      = module.VPC.VPC_ID
   PUB_SUB1_ID = module.VPC.PUB_SUB1_ID
@@ -23,13 +23,13 @@ module "Nat-GW" {
 
 # create IAM
 module "IAM" {
-  source       = "../modules/IAM"
+  source       = "../modules/iam"
   PROJECT_NAME = var.PROJECT_NAME
 }
 
 # create EKS Cluster
 module "EKS" {
-  source               = "../modules/EKS"
+  source               = "../modules/eks"
   PROJECT_NAME         = var.PROJECT_NAME
   EKS_VERSION          = var.EKS_VERSION
   EKS_CLUSTER_ROLE_ARN = module.IAM.EKS_CLUSTER_ROLE_ARN
@@ -44,7 +44,7 @@ module "EKS" {
 
 # create Node Group
 module "NodeGroup" {
-  source           = "../modules/NodeGroup"
+  source           = "../modules/node-group"
   NODE_GROUP_ARN   = module.IAM.NODE_GROUP_ROLE_ARN
   PRI_SUB3_ID      = module.VPC.PRI_SUB3_ID
   PRI_SUB4_ID      = module.VPC.PRI_SUB4_ID

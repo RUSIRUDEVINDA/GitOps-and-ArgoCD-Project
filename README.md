@@ -72,7 +72,7 @@ flowchart LR
         LB[Classic Load Balancer] --> App
     end
 
-    GH -- polls kube_manifest/manifest --> Argo
+    GH -- polls kube-manifest/manifest --> Argo
     DH -- image pull --> App
     User([User]) -- HTTP :80 --> LB
 ```
@@ -91,8 +91,8 @@ VPC 10.0.0.0/16
 
 1. A developer pushes a change to `main`.
 2. CircleCI runs the `GitOpsflow` workflow from [`.circleci/config.yml`](.circleci/config.yml):
-   - **`build_and_push`** builds the Docker image from `AppCode/` and pushes it to Docker Hub, tagged `build-<short-commit-sha>`.
-   - **`Update_manifest`** (runs after the build succeeds) edits the image tag in [`kube_manifest/manifest/deployment.yaml`](kube_manifest/manifest/deployment.yaml) and commits it back to the repo.
+   - **`build_and_push`** builds the Docker image from `app-code/` and pushes it to Docker Hub, tagged `build-<short-commit-sha>`.
+   - **`Update_manifest`** (runs after the build succeeds) edits the image tag in [`kube-manifest/manifest/deployment.yaml`](kube-manifest/manifest/deployment.yaml) and commits it back to the repo.
 3. ArgoCD detects the new commit, compares it with the cluster and syncs the difference (`automated`, `prune`, `selfHeal`).
 4. Kubernetes performs a rolling update and the new version goes live.
 
@@ -124,19 +124,19 @@ Design decisions worth knowing:
 .
 ├── .circleci/
 │   └── config.yml            # CI pipeline: build, push, update manifest
-├── AppCode/                  # React ToDo application + Dockerfile
+├── app-code/                 # React ToDo application + Dockerfile
 │   ├── src/
 │   ├── public/
 │   └── Dockerfile            # Node 18 build stage, NGINX runtime stage
 ├── app-infra/                # Terraform
-│   ├── ToDo-App/             # Root module: backend, provider, variables, tfvars
+│   ├── todo-app/             # Root module: backend, provider, variables, tfvars
 │   └── modules/
 │       ├── vpc/              # VPC, subnets, internet gateway, route tables
-│       ├── Nat-GW/           # Elastic IPs, NAT gateways, private routing
-│       ├── IAM/              # Cluster and node group roles and policies
-│       ├── EKS/              # EKS control plane
-│       └── NodeGroup/        # Managed node group (2 x t3.small)
-└── kube_manifest/            # What ArgoCD deploys
+│       ├── nat-gw/           # Elastic IPs, NAT gateways, private routing
+│       ├── iam/              # Cluster and node group roles and policies
+│       ├── eks/              # EKS control plane
+│       └── node-group/       # Managed node group (2 x t3.small)
+└── kube-manifest/            # What ArgoCD deploys
     ├── argocd-app.yaml       # ArgoCD Application definition
     └── manifest/
         ├── deployment.yaml   # 2 replicas; image tag updated by CI
@@ -160,7 +160,7 @@ Design decisions worth knowing:
 
 ### 1. Configure and provision the infrastructure
 
-Edit [`app-infra/ToDo-App/backend.tf`](app-infra/ToDo-App/backend.tf) to use your own state bucket:
+Edit [`app-infra/todo-app/backend.tf`](app-infra/todo-app/backend.tf) to use your own state bucket:
 
 ```hcl
 terraform {
@@ -174,7 +174,7 @@ terraform {
 }
 ```
 
-Review [`terraform.tfvars`](app-infra/ToDo-App/terraform.tfvars):
+Review [`terraform.tfvars`](app-infra/todo-app/terraform.tfvars):
 
 ```hcl
 REGION        = "ap-southeast-2"
@@ -187,12 +187,12 @@ PRI_SUB3_CIDR = "10.0.3.0/24"
 PRI_SUB4_CIDR = "10.0.4.0/24"
 ```
 
-> `REGION` is validated in [`variables.tf`](app-infra/ToDo-App/variables.tf) and only accepts `ap-southeast-2`, because that is the only region the author's SCP allows. Edit the validation block to use a different region.
+> `REGION` is validated in [`variables.tf`](app-infra/todo-app/variables.tf) and only accepts `ap-southeast-2`, because that is the only region the author's SCP allows. Edit the validation block to use a different region.
 
 Then provision:
 
 ```bash
-cd app-infra/ToDo-App
+cd app-infra/todo-app
 terraform init
 terraform plan -out=tfplan
 terraform apply tfplan          # EKS takes roughly 10-15 minutes
@@ -247,15 +247,15 @@ Change the password after the first login and delete the initial secret.
    | `DOCKER_PASSWORD` | Docker Hub **access token** with **Read & Write** scope |
    | `GITHUB_PERSONAL_TOKEN` | GitHub fine-grained token for this repo with **Contents: Read and write** |
 
-3. Update the image name in [`deployment.yaml`](kube_manifest/manifest/deployment.yaml) and the repository URL in [`.circleci/config.yml`](.circleci/config.yml) to match your accounts.
+3. Update the image name in [`deployment.yaml`](kube-manifest/manifest/deployment.yaml) and the repository URL in [`.circleci/config.yml`](.circleci/config.yml) to match your accounts.
 
 ### 5. Create the Argo CD application
 
 ```bash
-kubectl apply -f kube_manifest/argocd-app.yaml
+kubectl apply -f kube-manifest/argocd-app.yaml
 ```
 
-The [Application](kube_manifest/argocd-app.yaml) watches `kube_manifest/manifest` on `main` and deploys it into the `myapp` namespace with automated sync.
+The [Application](kube-manifest/argocd-app.yaml) watches `kube-manifest/manifest` on `main` and deploys it into the `myapp` namespace with automated sync.
 
 | Field | Purpose |
 |---|---|
@@ -285,7 +285,7 @@ Watch logs live:
 kubectl logs -f -l app=myapp -n myapp --prefix
 ```
 
-To see GitOps in action, change the heading in `AppCode/src/App.js` and push. The pipeline runs, the manifest tag changes, and Argo CD rolls out the new pods without any manual step.
+To see GitOps in action, change the heading in `app-code/src/App.js` and push. The pipeline runs, the manifest tag changes, and Argo CD rolls out the new pods without any manual step.
 
 ## Cleaning up
 
@@ -295,10 +295,10 @@ EKS, NAT gateways and load balancers are billed by the hour. Remove everything w
 # 1. Delete the Argo CD app first so the load balancer it created is removed.
 #    Terraform does not know about that load balancer, and a leftover one
 #    blocks terraform destroy.
-kubectl delete -f kube_manifest/argocd-app.yaml
+kubectl delete -f kube-manifest/argocd-app.yaml
 
 # 2. Destroy the infrastructure
-cd app-infra/ToDo-App
+cd app-infra/todo-app
 terraform destroy
 ```
 

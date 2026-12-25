@@ -15,8 +15,8 @@ jobs:
             # tag = short commit SHA, identical in both jobs (no job-number guessing)
             version="build-$(echo $CIRCLE_SHA1 | cut -c1-7)"
             echo $version
-            # repo root is the checkout dir; the Dockerfile lives in AppCode/
-            docker build -t $DOCKER_USERNAME/todo-app:$version AppCode
+            # repo root is the checkout dir; the Dockerfile lives in app-code/
+            docker build -t $DOCKER_USERNAME/todo-app:$version app-code
             echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
             docker push $DOCKER_USERNAME/todo-app:$version
 
@@ -37,8 +37,8 @@ jobs:
             git config --global user.name "RUSIRUDEVINDA"
             cd GitOps-and-ArgoCD-Project
             echo $TAG
-            sed -i "s#todo-app:build-.*#todo-app:build-$TAG#g" kube_manifest/manifest/deployment.yaml
-            cat kube_manifest/manifest/deployment.yaml
+            sed -i "s#todo-app:build-.*#todo-app:build-$TAG#g" kube-manifest/manifest/deployment.yaml
+            cat kube-manifest/manifest/deployment.yaml
             git add .
             # [skip ci] stops this bot commit from triggering another pipeline (infinite loop)
             git commit -m "new build with imgTag build-$TAG [skip ci]"
