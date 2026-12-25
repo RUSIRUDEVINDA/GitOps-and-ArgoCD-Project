@@ -28,12 +28,14 @@
 
 Following this pipeline ensures that our application code is thoroughly tested, built into Docker images, and deployed with the updated manifest using the GitOps approach.
 
-**This project contains Three GitHub repositories**
+**This project lives in one monorepo:** [GitOps-and-ArgoCD-Project](https://github.com/RUSIRUDEVINDA/GitOps-and-ArgoCD-Project)
 
-➡️ [App Code] (https://github.com/piyushsachdeva/AppCode)
+➡️ [App Code](../AppCode)
 
-➡️ [Terraform code] (https://github.com/piyushsachdeva/10weeksofcloudops-week4-tf)
+➡️ [Terraform code](../app-infra)
 
-➡️ [Manifest Repo] (https://github.com/piyushsachdeva/kube_manifest)
+➡️ [Manifest files](./manifest) (this folder, watched by ArgoCD)
+
+Based on the original 10WeeksofCloudOps project by [Piyush Sachdeva](https://github.com/piyushsachdeva).
 
 🙏 Thank you so much for reading.
