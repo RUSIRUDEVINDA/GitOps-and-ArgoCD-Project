@@ -52,8 +52,6 @@ The sample workload is a small React **ToDo** application served by NGINX.
 
 ![Architecture diagram](docs/architecture.png)
 
-<sub>Diagram from the original 10WeeksOfCloudOps project by [Piyush Sachdeva](https://github.com/piyushsachdeva). In this implementation the Service is exposed through a Classic Load Balancer (the diagram shows an ALB), and the CircleCI workflow has two jobs: `build_and_push` and `Update_manifest`.</sub>
-
 **Infrastructure layout (provisioned by Terraform):**
 
 ```text
