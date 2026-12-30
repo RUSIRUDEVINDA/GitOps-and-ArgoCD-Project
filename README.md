@@ -50,32 +50,9 @@ The sample workload is a small React **ToDo** application served by NGINX.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Dev([Developer]) -- git push --> GH[(GitHub<br/>monorepo)]
-    GH -- webhook --> CI[CircleCI]
+![Architecture diagram](docs/architecture.png)
 
-    subgraph Pipeline [CircleCI workflow]
-        direction TB
-        B[build_and_push<br/>docker build + push] --> U[Update_manifest<br/>commit new image tag]
-    end
-
-    CI --> Pipeline
-    B -- push image --> DH[(Docker Hub)]
-    U -- commit tag, skip ci --> GH
-
-    subgraph AWS [AWS - ap-southeast-2]
-        direction TB
-        subgraph EKS [Amazon EKS cluster]
-            Argo[ArgoCD] -- sync --> App[myapp pods x2]
-        end
-        LB[Classic Load Balancer] --> App
-    end
-
-    GH -- polls kube-manifest/manifest --> Argo
-    DH -- image pull --> App
-    User([User]) -- HTTP :80 --> LB
-```
+<sub>Diagram from the original 10WeeksOfCloudOps project by [Piyush Sachdeva](https://github.com/piyushsachdeva). In this implementation the Service is exposed through a Classic Load Balancer (the diagram shows an ALB), and the CircleCI workflow has two jobs: `build_and_push` and `Update_manifest`.</sub>
 
 **Infrastructure layout (provisioned by Terraform):**
 
@@ -292,10 +269,14 @@ To see GitOps in action, change the heading in `app-code/src/App.js` and push. T
 EKS, NAT gateways and load balancers are billed by the hour. Remove everything when you are finished.
 
 ```bash
-# 1. Delete the Argo CD app first so the load balancer it created is removed.
-#    Terraform does not know about that load balancer, and a leftover one
-#    blocks terraform destroy.
+# 1. Delete the Argo CD app first (otherwise selfHeal recreates what you delete),
+#    then the app namespace. Removing the Service makes Kubernetes delete the
+#    load balancer it created. Terraform does not know about that load balancer,
+#    and a leftover one blocks terraform destroy.
+#    Note: deleting only the Application does NOT remove its resources, because
+#    it has no resources-finalizer.
 kubectl delete -f kube-manifest/argocd-app.yaml
+kubectl delete namespace myapp
 
 # 2. Destroy the infrastructure
 cd app-infra/todo-app
